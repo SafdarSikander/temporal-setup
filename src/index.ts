@@ -58,29 +58,6 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/workflow/:workflowId', async (req: Request, res: Response) => {
-  try {
-    if (!temporalClient) {
-      return res.status(503).json({ error: 'Temporal client not initialized' });
-    }
-
-    const { workflowId } = req.params;
-    const handle = temporalClient.workflow.getHandle(workflowId);
-
-    const result = await handle.result();
-
-    res.json({
-      workflowId,
-      result,
-    });
-  } catch (error: any) {
-    console.error('Error fetching workflow result:', error);
-    res.status(500).json({
-      error: 'Failed to fetch workflow result',
-      message: error.message,
-    });
-  }
-});
 
 async function startServer() {
   await initializeTemporalClient();
