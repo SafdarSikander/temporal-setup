@@ -338,6 +338,63 @@ services:
     networks:
       - temporal-network
 
+  mock-server:
+    <<: *loki-logging
+    container_name: mock-server
+    build:
+      context: ./mock-server
+      dockerfile: Dockerfile
+    ports:
+      - 4000:4000
+    environment:
+      - PORT=4000
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - temporal-network
+
+  app-server:
+    <<: *loki-logging
+    container_name: app-server
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - 3000:3000
+    environment:
+      - PORT=3000
+      - TEMPORAL_ADDRESS=temporal-nginx:7233
+    depends_on:
+      - temporal-nginx
+      - mock-server
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - temporal-network
+
+  app-worker:
+    <<: *loki-logging
+    container_name: app-worker
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["npm", "run", "worker"]
+    environment:
+      - TEMPORAL_ADDRESS=temporal-nginx:7233
+      - API_BASE_URL=http://mock-server:4000
+    depends_on:
+      - temporal-nginx
+      - mock-server
+    restart: on-failure
+    networks:
+      - temporal-network
+
 networks:
   temporal-network:
     driver: bridge
